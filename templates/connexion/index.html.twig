@@ -18,5 +18,14 @@
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
             <button type="submit">Se connecter</button>
         </form>
+
+        {% if app.environment == 'dev' and app.request.host == 'localhost' %}
+            <button type="button" id="connexion-passkey"
+                    data-options="{{ path('app_connexion_passkey_options') }}"
+                    data-verification="{{ path('app_connexion_passkey_verifier') }}"
+                    data-csrf="{{ csrf_token('authenticate') }}">Se connecter avec une passkey</button>
+            <p id="resultat-connexion-passkey" role="status"></p>
+            <script src="/connexion-passkey.js" defer></script>
+        {% endif %}
     </main>
 {% endblock %}

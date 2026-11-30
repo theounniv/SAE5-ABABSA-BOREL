@@ -53,7 +53,7 @@ docker compose run --rm --no-deps -T --volume "./tests:/app/tests:ro" --env BASE
 
 ### Enregistrer une passkey de démonstration
 
-Se connecter depuis [localhost](http://localhost:8000/connexion), puis cliquer sur **Ajouter une passkey** dans l’espace adhérent. Le volume Docker `passkeys` conserve une clé publique par compte de démonstration. À ce stade, la connexion utilise encore le mot de passe.
+Se connecter depuis [localhost](http://localhost:8000/connexion), puis cliquer sur **Ajouter une passkey** dans l’espace adhérent. Le volume Docker `passkeys` conserve une clé publique par compte de démonstration. Lors de la prochaine connexion, ouvrir la même adresse dans le navigateur qui possède la passkey et cliquer sur **Se connecter avec une passkey**. Le mot de passe reste disponible.
 
 ## Lancer les vérifications
 
