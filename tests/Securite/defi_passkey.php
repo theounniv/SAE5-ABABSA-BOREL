@@ -21,24 +21,36 @@ function requetePasskey(string $base, string $route, array $entetes = [], string
     return [(int) $code[1], $corps, $reponse];
 }
 
-[$statut, $page, $reponse] = requetePasskey($base, '/connexion');
-$entetes = [];
-foreach ($reponse as $entete) {
-    if (preg_match('/^Set-Cookie:\s*([^;]+)/i', $entete, $cookie) === 1) {
-        $entetes[] = 'Cookie: '.$cookie[1];
+function entetesPasskey(array $reponse, string $page, string $motif): array
+{
+    $entetes = [];
+    foreach ($reponse as $entete) {
+        if (preg_match('/^Set-Cookie:\s*([^;]+)/i', $entete, $cookie) === 1) {
+            $entetes[] = 'Cookie: '.$cookie[1];
+        }
     }
-}
-if ($statut !== 200 || preg_match('/name="_csrf_token"\s+value="([^"]+)"/', $page, $jeton) !== 1 || $entetes === []) {
-    throw new RuntimeException('Le formulaire doit fournir une session et un jeton CSRF.');
+
+    if ($entetes === [] || preg_match($motif, $page, $jeton) !== 1) {
+        throw new RuntimeException('Le formulaire doit fournir une session et un jeton CSRF.');
+    }
+
+    $entetes[] = 'X-CSRF-Token: '.html_entity_decode($jeton[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+    return $entetes;
 }
 
+[$statut, $page, $reponse] = requetePasskey($base, '/connexion');
+if ($statut !== 200) {
+    throw new RuntimeException('La page de connexion doit être accessible.');
+}
+$entetes = entetesPasskey($reponse, $page, '/name="_csrf_token"\s+value="([^"]+)"/');
+
 $route = '/connexion/passkey/options';
-[$statut] = requetePasskey($base, $route, $entetes, 'POST');
+[$statut] = requetePasskey($base, $route, array_slice($entetes, 0, -1), 'POST');
 if ($statut !== 403) {
     throw new RuntimeException('Le défi passkey doit refuser un formulaire sans jeton CSRF.');
 }
 
-$entetes[] = 'X-CSRF-Token: '.html_entity_decode($jeton[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
 for ($i = 0; $i < 2; ++$i) {
     [$statut, $json, $reponse] = requetePasskey($base, $route, $entetes, 'POST');
     $options = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
@@ -51,3 +63,38 @@ for ($i = 0; $i < 2; ++$i) {
 }
 
 echo "[OK] Le défi passkey exige un jeton CSRF et change à chaque demande.\n";
+
+$codeAdmin = getenv('SAE5_R17_TEST_SETUP_CODE');
+if ($codeAdmin === false) {
+    return;
+}
+
+[$statut, $page, $reponse] = requetePasskey($base, '/initialisation-admin');
+if ($codeAdmin === '') {
+    if ($statut !== 404) {
+        throw new RuntimeException('Sans configuration, la page d’initialisation doit rester indisponible.');
+    }
+    echo "[OK] Initialisation administrateur désactivée sans code configuré.\n";
+
+    return;
+}
+
+if ($statut !== 200) {
+    throw new RuntimeException('Avec un code configuré, la page d’initialisation doit être accessible.');
+}
+
+$entetes = entetesPasskey($reponse, $page, '/data-csrf="([^"]+)"/');
+$routeAdmin = '/initialisation-admin/passkey/options';
+[$statut] = requetePasskey($base, $routeAdmin, $entetes, 'POST');
+if ($statut !== 403) {
+    throw new RuntimeException('L’initialisation doit refuser une demande sans code.');
+}
+
+[$statut, $json] = requetePasskey($base, $routeAdmin, [...$entetes, 'X-Code-Initialisation: '.$codeAdmin], 'POST');
+$options = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
+if ($statut !== 200 || empty($options['challenge'])
+    || ($options['user']['name'] ?? null) !== 'administrateur@example.test') {
+    throw new RuntimeException('Un code valide doit préparer un défi réservé au compte administrateur.');
+}
+
+echo "[OK] Le code d’initialisation donne accès au défi administrateur.\n";
