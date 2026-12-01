@@ -10,6 +10,10 @@ bouton.addEventListener('click', async () => {
     bouton.disabled = true;
     resultat.textContent = 'Suivez les instructions de votre navigateur.';
     const entetes = { 'X-CSRF-Token': bouton.dataset.csrf };
+    const code = document.querySelector('#code-initialisation');
+    if (code) {
+        entetes['X-Code-Initialisation'] = code.value.trim();
+    }
 
     try {
         const options = await fetch(bouton.dataset.options, { method: 'POST', headers: entetes });
@@ -32,6 +36,9 @@ bouton.addEventListener('click', async () => {
             throw new Error(erreur ?? 'Impossible d’enregistrer la passkey.');
         }
 
+        if (code) {
+            code.value = '';
+        }
         resultat.textContent = 'Passkey enregistrée.';
     } catch (erreur) {
         resultat.textContent = erreur.name === 'NotAllowedError' ? 'Ajout de la passkey annulé.' : erreur.message;

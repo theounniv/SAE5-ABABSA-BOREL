@@ -3,6 +3,7 @@ services:
     environment:
       - APP_SECRET
       - SAE5_R17_DEMO_PASSWORD_HASH
+      - SAE5_R17_ADMIN_SETUP_HASH
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

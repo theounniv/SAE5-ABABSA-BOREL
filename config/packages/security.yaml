@@ -33,6 +33,8 @@ when@dev:
                         'adherent@example.test':
                             password: '%env(default::SAE5_R17_DEMO_PASSWORD_HASH)%'
                             roles: [ROLE_ADHERENT]
+                        'administrateur@example.test':
+                            roles: [ROLE_ADHERENT, ROLE_ADMIN]
 
 when@test:
     security:

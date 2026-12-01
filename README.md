@@ -63,6 +63,19 @@ docker rm -f sae5-test-admin-r17
 
 Se connecter depuis [localhost](http://localhost:8000/connexion), puis cliquer sur **Ajouter une passkey** dans l’espace adhérent. Le volume Docker `passkeys` conserve une clé publique par compte de démonstration. Lors de la prochaine connexion, ouvrir la même adresse dans le navigateur qui possède la passkey et cliquer sur **Se connecter avec une passkey**. Le mot de passe reste disponible.
 
+### Initialiser la première passkey administrateur
+
+Le compte local administrateur ne possède pas de mot de passe. Pour la première inscription, générer un code aléatoire et transmettre uniquement son empreinte au conteneur. Garder la même valeur de APP_SECRET que pour le démarrage.
+
+```powershell
+$code = (docker compose run --rm --no-deps -T app php -r 'echo bin2hex(random_bytes(32));').Trim()
+$env:SAE5_R17_ADMIN_SETUP_HASH = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($code))).ToLowerInvariant()
+docker compose up -d --force-recreate app
+$code
+```
+
+Ouvrir [l’initialisation](http://localhost:8000/initialisation-admin), saisir le code affiché dans le terminal local et enregistrer la passkey. Revenir ensuite sur la page de connexion et utiliser la passkey. La page d’initialisation ne permet pas de remplacer une clé existante.
+
 ## Lancer les vérifications
 
 Depuis la racine du dépôt, laisser l’application démarrée et lancer les quatre scripts suivants. Docker monte le dossier `tests` en lecture seule et utilise les dépendances déjà installées dans l’image.

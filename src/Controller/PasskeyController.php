@@ -13,10 +13,10 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route(host: 'localhost', env: 'dev')]
 final class PasskeyController extends AbstractController
@@ -25,19 +25,40 @@ final class PasskeyController extends AbstractController
     private const DUREE_DEFI = 120;
     private const CLE_SESSION = 'passkey.inscription';
     private const DEJA_INSCRITE = 'Une passkey est déjà enregistrée pour ce compte.';
+    private const ADMIN = 'administrateur@example.test';
+
+    public function __construct(
+        #[Autowire('%env(default::SAE5_R17_ADMIN_SETUP_HASH)%')]
+        private readonly ?string $empreinteInitialisation,
+    ) {
+    }
+
+    #[Route('/initialisation-admin', name: 'app_initialisation_admin', methods: ['GET'])]
+    public function initialiserAdmin(): Response
+    {
+        if ($this->empreinteInitialisation === null || $this->empreinteInitialisation === '') {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->render('connexion/initialisation_admin.html.twig', [], new Response(headers: ['Cache-Control' => 'no-store']));
+    }
 
     #[Route('/espace-adherent/passkey/options', name: 'app_passkey_options', methods: ['POST'])]
-    #[IsGranted('ROLE_ADHERENT')]
+    #[Route('/initialisation-admin/passkey/options', name: 'app_passkey_admin_options', defaults: ['administrateur' => true], methods: ['POST'])]
     public function options(
         Request $requete,
         #[Autowire('%kernel.secret%')] string $secret,
         #[Autowire('%kernel.project_dir%')] string $projet,
+        bool $administrateur = false,
     ): JsonResponse {
+        $email = $this->adresseInscription($requete, $administrateur);
+        if ($email === null) {
+            return $this->json(['erreur' => 'Code d’initialisation invalide.'], 403);
+        }
+
         if (!$this->isCsrfTokenValid('ajouter_passkey', $requete->headers->get('X-CSRF-Token'))) {
             return $this->json(['erreur' => 'Jeton de formulaire invalide.'], 403);
         }
-
-        $email = $this->getUser()->getUserIdentifier();
         $recherche = $this->base($projet)->prepare('SELECT 1 FROM passkeys WHERE email = ?');
         $recherche->execute([$email]);
         if ($recherche->fetchColumn() !== false) {
@@ -59,14 +80,20 @@ final class PasskeyController extends AbstractController
     }
 
     #[Route('/espace-adherent/passkey', name: 'app_passkey_enregistrer', methods: ['POST'])]
-    #[IsGranted('ROLE_ADHERENT')]
-    public function enregistrer(Request $requete, #[Autowire('%kernel.project_dir%')] string $projet): JsonResponse
-    {
+    #[Route('/initialisation-admin/passkey', name: 'app_passkey_admin_enregistrer', defaults: ['administrateur' => true], methods: ['POST'])]
+    public function enregistrer(
+        Request $requete,
+        #[Autowire('%kernel.project_dir%')] string $projet,
+        bool $administrateur = false,
+    ): JsonResponse {
+        $email = $this->adresseInscription($requete, $administrateur);
+        if ($email === null) {
+            return $this->json(['erreur' => 'Code d’initialisation invalide.'], 403);
+        }
+
         if (!$this->isCsrfTokenValid('ajouter_passkey', $requete->headers->get('X-CSRF-Token'))) {
             return $this->json(['erreur' => 'Jeton de formulaire invalide.'], 403);
         }
-
-        $email = $this->getUser()->getUserIdentifier();
         $inscription = $requete->getSession()->remove(self::CLE_SESSION);
         if ($inscription === null || $inscription['email'] !== $email || $inscription['expiration'] <= time()) {
             return $this->json(['erreur' => 'Recommencez l’ajout de la passkey.'], 400);
@@ -175,6 +202,23 @@ final class PasskeyController extends AbstractController
         }
 
         return $this->json(['destination' => $this->generateUrl('app_espace_adherent')]);
+    }
+
+    private function adresseInscription(Request $requete, bool $administrateur): ?string
+    {
+        if (!$administrateur) {
+            $this->denyAccessUnlessGranted('ROLE_ADHERENT');
+
+            return $this->getUser()->getUserIdentifier();
+        }
+
+        $code = $requete->headers->get('X-Code-Initialisation', '');
+        if ($this->empreinteInitialisation === null || preg_match('/\A[0-9a-f]{64}\z/', $code) !== 1
+            || !hash_equals($this->empreinteInitialisation, hash('sha256', $code))) {
+            return null;
+        }
+
+        return self::ADMIN;
     }
 
     private function base(string $projet): PDO
