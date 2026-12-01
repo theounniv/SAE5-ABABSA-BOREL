@@ -51,6 +51,14 @@ Depuis [l’accueil](http://127.0.0.1:8000/), cliquer sur **Connexion adhérent*
 docker compose run --rm --no-deps -T --volume "./tests:/app/tests:ro" --env BASE_URL=http://app:8000 --env SAE5_R17_DEMO_PASSWORD app php tests/Securite/connexion_adherent.php
 ```
 
+Pour vérifier qu’un administrateur ne peut pas se connecter par mot de passe, lancer une instance de test avec le même mot de passe de démonstration, à partir du terminal configuré ci-dessus. Le compte administrateur n’existe que dans cette instance.
+
+```powershell
+docker compose run -d --no-deps --name sae5-test-admin-r17 --volume "./tests/Securite/administrateur_test.yaml:/app/config/packages/administrateur_test.yaml:ro" app
+docker compose run --rm --no-deps -T --volume "./tests:/app/tests:ro" --env BASE_URL=http://sae5-test-admin-r17:8000 --env SAE5_R17_DEMO_PASSWORD --env SAE5_R17_TEST_ADMIN=1 app php tests/Securite/connexion_adherent.php
+docker rm -f sae5-test-admin-r17
+```
+
 ### Enregistrer une passkey de démonstration
 
 Se connecter depuis [localhost](http://localhost:8000/connexion), puis cliquer sur **Ajouter une passkey** dans l’espace adhérent. Le volume Docker `passkeys` conserve une clé publique par compte de démonstration. Lors de la prochaine connexion, ouvrir la même adresse dans le navigateur qui possède la passkey et cliquer sur **Se connecter avec une passkey**. Le mot de passe reste disponible.

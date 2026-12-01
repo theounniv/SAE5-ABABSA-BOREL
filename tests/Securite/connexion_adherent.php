@@ -88,6 +88,11 @@ $tentativesRefusees = [
     'Compte inconnu' => ['_username' => 'inconnu@example.test'],
     'Jeton CSRF absent' => null,
 ];
+if (getenv('SAE5_R17_TEST_ADMIN') === '1') {
+    // Le compte de test utilise le bon mot de passe et doit malgré tout être refusé.
+    $tentativesRefusees['Mot de passe valide pour un administrateur'] = ['_username' => 'admin@example.test'];
+}
+
 foreach ($tentativesRefusees as $scenario => $differences) {
     $cookies = [];
     $jeton = jetonConnexion($base, $cookies);

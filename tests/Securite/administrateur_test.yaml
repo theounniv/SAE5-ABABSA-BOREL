@@ -1,0 +1,9 @@
+when@dev:
+    security:
+        providers:
+            users_in_memory:
+                memory:
+                    users:
+                        'admin@example.test':
+                            password: '%env(SAE5_R17_DEMO_PASSWORD_HASH)%'
+                            roles: [ROLE_ADHERENT, ROLE_ADMIN]
