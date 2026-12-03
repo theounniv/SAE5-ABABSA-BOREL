@@ -51,7 +51,7 @@ Depuis [l’accueil](http://127.0.0.1:8000/), cliquer sur **Connexion adhérent*
 docker compose run --rm --no-deps -T --volume "./tests:/app/tests:ro" --env BASE_URL=http://app:8000 --env SAE5_R17_DEMO_PASSWORD app php tests/Securite/connexion_adherent.php
 ```
 
-Pour vérifier qu’un administrateur ne peut pas se connecter par mot de passe, lancer une instance de test avec le même mot de passe de démonstration, à partir du terminal configuré ci-dessus. Le compte administrateur n’existe que dans cette instance.
+Pour vérifier qu’un administrateur ne peut pas se connecter par mot de passe, lancer une instance de test à partir du terminal configuré ci-dessus. Cette instance associe le mot de passe de démonstration au compte administrateur pour vérifier que Symfony le refuse.
 
 ```powershell
 docker compose run -d --no-deps --name sae5-test-admin-r17 --volume "./tests/Securite/administrateur_test.yaml:/app/config/packages/administrateur_test.yaml:ro" app
@@ -87,7 +87,21 @@ docker compose run --rm --no-deps --volume "./tests:/app/tests:ro" app php tests
 docker compose run --rm --no-deps --volume "./tests:/app/tests:ro" --env BASE_URL=http://app:8000 app php tests/smoke.php
 ```
 
-Le [workflow GitHub Actions](.github/workflows/verifications.yml) reconstruit l’image, exécute ces scripts et vérifie les dépendances verrouillées avec `composer audit` sur les demandes de fusion vers `main` et les mises à jour de `main`.
+### Vérifier le défi passkey
+
+Depuis PowerShell 7, avec l’application démarrée sans code d’initialisation, exécuter le test suivant. Il contrôle le jeton CSRF, le renouvellement du défi et l’indisponibilité de la page d’initialisation administrateur.
+
+```powershell
+Get-Content -Raw tests/Securite/defi_passkey.php | docker compose exec -T --env BASE_URL=http://localhost:8000 --env SAE5_R17_TEST_SETUP_CODE= app php
+```
+
+Si l’instance a été démarrée avec l’empreinte de `$code`, utiliser le même terminal pour vérifier que ce code permet de demander un défi administrateur.
+
+```powershell
+Get-Content -Raw tests/Securite/defi_passkey.php | docker compose exec -T --env BASE_URL=http://localhost:8000 --env "SAE5_R17_TEST_SETUP_CODE=$code" app php
+```
+
+Le [workflow GitHub Actions](.github/workflows/verifications.yml) reconstruit l’image, exécute les tests de l’application et le test passkey sans code d’initialisation, puis vérifie les dépendances avec `composer audit`. Il se lance sur les demandes de fusion vers `main` et les mises à jour de `main`.
 
 ## Arrêter
 
