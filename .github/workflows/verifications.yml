@@ -49,6 +49,11 @@ jobs:
           docker compose run --rm --no-deps --volume ./tests:/app/tests:ro
           --env BASE_URL=http://app:8000 app php tests/smoke.php
 
+      - name: Tester le défi de connexion par passkey
+        run: >-
+          docker compose exec -T --env BASE_URL=http://localhost:8000
+          --env SAE5_R17_TEST_SETUP_CODE= app php < tests/Securite/defi_passkey.php
+
       - name: Vérifier les dépendances PHP
         run: >-
           docker run --rm --volume "${PWD}:/app:ro" --workdir /app
