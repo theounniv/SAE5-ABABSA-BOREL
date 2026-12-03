@@ -90,6 +90,12 @@ if ($statut !== 403) {
     throw new RuntimeException('L’initialisation doit refuser une demande sans code.');
 }
 
+$codeIncorrect = ($codeAdmin[0] === '0' ? '1' : '0').substr($codeAdmin, 1);
+[$statut] = requetePasskey($base, $routeAdmin, [...$entetes, 'X-Code-Initialisation: '.$codeIncorrect], 'POST');
+if ($statut !== 403) {
+    throw new RuntimeException('Un code incorrect doit être refusé même si son format est valide.');
+}
+
 [$statut, $json] = requetePasskey($base, $routeAdmin, [...$entetes, 'X-Code-Initialisation: '.$codeAdmin], 'POST');
 $options = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
 if ($statut !== 200 || empty($options['challenge'])
@@ -97,4 +103,4 @@ if ($statut !== 200 || empty($options['challenge'])
     throw new RuntimeException('Un code valide doit préparer un défi réservé au compte administrateur.');
 }
 
-echo "[OK] Le code d’initialisation donne accès au défi administrateur.\n";
+echo "[OK] Le code incorrect est refusé et le code valide prépare le défi administrateur.\n";
