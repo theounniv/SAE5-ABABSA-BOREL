@@ -54,6 +54,17 @@ jobs:
           docker compose exec -T --env BASE_URL=http://localhost:8000
           --env SAE5_R17_TEST_SETUP_CODE= app php < tests/Securite/defi_passkey.php
 
+      - name: Tester le code d’initialisation administrateur
+        run: |
+          code=$(docker compose exec -T app php -r 'echo bin2hex(random_bytes(32));')
+          SAE5_R17_ADMIN_SETUP_HASH=$(printf '%s' "$code" | sha256sum | cut -d ' ' -f 1)
+          export SAE5_R17_ADMIN_SETUP_HASH
+          docker compose up -d --force-recreate app
+          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 --retry-max-time 30 \
+            http://127.0.0.1:8000/ > /dev/null
+          docker compose exec -T --env BASE_URL=http://localhost:8000 \
+            --env "SAE5_R17_TEST_SETUP_CODE=$code" app php < tests/Securite/defi_passkey.php
+
       - name: Vérifier les dépendances PHP
         run: >-
           docker run --rm --volume "${PWD}:/app:ro" --workdir /app

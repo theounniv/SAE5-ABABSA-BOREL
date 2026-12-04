@@ -101,7 +101,7 @@ Si l’instance a été démarrée avec l’empreinte de `$code`, utiliser le m�
 Get-Content -Raw tests/Securite/defi_passkey.php | docker compose exec -T --env BASE_URL=http://localhost:8000 --env "SAE5_R17_TEST_SETUP_CODE=$code" app php
 ```
 
-Le [workflow GitHub Actions](.github/workflows/verifications.yml) reconstruit l’image, exécute les tests de l’application et le test passkey sans code d’initialisation, puis vérifie les dépendances avec `composer audit`. Il se lance sur les demandes de fusion vers `main` et les mises à jour de `main`.
+Le [workflow GitHub Actions](.github/workflows/verifications.yml) reconstruit l’image, exécute les tests de l’application et le test passkey avec et sans code d’initialisation, puis vérifie les dépendances avec `composer audit`. Il se lance sur les demandes de fusion vers `main` et les mises à jour de `main`.
 
 ## Arrêter
 
