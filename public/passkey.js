@@ -7,12 +7,19 @@ bouton.addEventListener('click', async () => {
         return;
     }
 
+    const code = document.querySelector('#code-initialisation');
+    const codeInitialisation = code?.value.trim();
+    if (code && !/^[0-9a-f]{64}$/.test(codeInitialisation)) {
+        resultat.textContent = 'Saisissez le code d’initialisation affiché dans le terminal.';
+        code.focus();
+        return;
+    }
+
     bouton.disabled = true;
     resultat.textContent = 'Suivez les instructions de votre navigateur.';
     const entetes = { 'X-CSRF-Token': bouton.dataset.csrf };
-    const code = document.querySelector('#code-initialisation');
     if (code) {
-        entetes['X-Code-Initialisation'] = code.value.trim();
+        entetes['X-Code-Initialisation'] = codeInitialisation;
     }
 
     try {
