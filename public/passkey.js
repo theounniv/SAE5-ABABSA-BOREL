@@ -2,7 +2,7 @@ const bouton = document.querySelector('#ajouter-passkey');
 const resultat = document.querySelector('#resultat-passkey');
 
 bouton.addEventListener('click', async () => {
-    if (!window.PublicKeyCredential?.parseCreationOptionsFromJSON) {
+    if (!window.PublicKeyCredential?.parseCreationOptionsFromJSON || !navigator.credentials?.create) {
         resultat.textContent = 'Ce navigateur ne prend pas en charge l’ajout de passkeys.';
         return;
     }
@@ -31,6 +31,11 @@ bouton.addEventListener('click', async () => {
 
         const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(await options.json());
         const identifiant = await navigator.credentials.create({ publicKey });
+        if (identifiant === null) {
+            resultat.textContent = 'Aucune passkey n’a été créée.';
+            return;
+        }
+
         const { response } = identifiant.toJSON();
         const enregistrement = await fetch(bouton.dataset.enregistrement, {
             method: 'POST',
