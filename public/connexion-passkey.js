@@ -10,7 +10,7 @@ bouton.addEventListener('click', async () => {
     bouton.disabled = true;
     resultat.textContent = 'Suivez les instructions de votre navigateur.';
     const entetes = { 'X-CSRF-Token': bouton.dataset.csrf };
-    const erreurConnexion = 'Connexion par passkey impossible. Vous pouvez utiliser votre mot de passe.';
+    const erreurConnexion = 'Connexion par passkey impossible. Les adhérents peuvent aussi utiliser leur mot de passe.';
 
     try {
         const options = await fetch(bouton.dataset.options, { method: 'POST', headers: entetes });
@@ -20,6 +20,11 @@ bouton.addEventListener('click', async () => {
 
         const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(await options.json());
         const justificatif = await navigator.credentials.get({ publicKey });
+        if (justificatif === null) {
+            resultat.textContent = 'Aucune passkey sélectionnée.';
+            return;
+        }
+
         const verification = await fetch(bouton.dataset.verification, {
             method: 'POST',
             headers: { ...entetes, 'Content-Type': 'application/json' },
