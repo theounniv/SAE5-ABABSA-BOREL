@@ -43,9 +43,9 @@ bouton.addEventListener('click', async () => {
             body: JSON.stringify(response),
         });
 
-        if (!enregistrement.ok) {
-            const { erreur } = await enregistrement.json();
-            throw new Error(erreur ?? 'Impossible d’enregistrer la passkey.');
+        const reponse = await enregistrement.json().catch(() => null);
+        if (enregistrement.status !== 201 || reponse?.enregistree !== true) {
+            throw new Error(reponse?.erreur ?? 'Impossible d’enregistrer la passkey.');
         }
 
         if (code) {
