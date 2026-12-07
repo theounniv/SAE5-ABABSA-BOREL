@@ -17,6 +17,7 @@ bouton.addEventListener('click', async () => {
 
     bouton.disabled = true;
     resultat.textContent = 'Suivez les instructions de votre navigateur.';
+    const erreurSession = 'Reconnectez-vous avant d’ajouter une passkey.';
     const entetes = { 'X-CSRF-Token': bouton.dataset.csrf };
     if (code) {
         entetes['X-Code-Initialisation'] = codeInitialisation;
@@ -24,12 +25,16 @@ bouton.addEventListener('click', async () => {
 
     try {
         const options = await fetch(bouton.dataset.options, { method: 'POST', headers: entetes });
-        if (!options.ok) {
-            const { erreur } = await options.json();
-            throw new Error(erreur ?? 'Impossible de préparer l’ajout de la passkey.');
+        if (options.redirected) {
+            throw new Error(erreurSession);
         }
 
-        const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(await options.json());
+        const donneesOptions = await options.json().catch(() => null);
+        if (!options.ok || donneesOptions === null) {
+            throw new Error(donneesOptions?.erreur ?? 'Impossible de préparer l’ajout de la passkey.');
+        }
+
+        const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(donneesOptions);
         const identifiant = await navigator.credentials.create({ publicKey });
         if (identifiant === null) {
             resultat.textContent = 'Aucune passkey n’a été créée.';
@@ -42,6 +47,10 @@ bouton.addEventListener('click', async () => {
             headers: { ...entetes, 'Content-Type': 'application/json' },
             body: JSON.stringify(response),
         });
+
+        if (enregistrement.redirected) {
+            throw new Error(erreurSession);
+        }
 
         const reponse = await enregistrement.json().catch(() => null);
         if (enregistrement.status !== 201 || reponse?.enregistree !== true) {
