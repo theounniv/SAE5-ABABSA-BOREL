@@ -36,6 +36,10 @@ bouton.addEventListener('click', async () => {
         }
 
         const { destination } = await verification.json();
+        if (typeof destination !== 'string' || destination.trim() === '') {
+            throw new Error(erreurConnexion);
+        }
+
         window.location.assign(destination);
     } catch (erreur) {
         resultat.textContent = erreur.name === 'NotAllowedError' ? 'Connexion par passkey annulée.' : erreurConnexion;

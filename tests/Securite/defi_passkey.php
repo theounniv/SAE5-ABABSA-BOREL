@@ -45,6 +45,17 @@ if ($statut !== 200) {
 }
 $entetes = entetesPasskey($reponse, $page, '/name="_csrf_token"\s+value="([^"]+)"/');
 
+$routeVerification = '/connexion/passkey';
+[$statut] = requetePasskey($base, $routeVerification, array_slice($entetes, 0, -1), 'POST');
+if ($statut !== 403) {
+    throw new RuntimeException('La vérification passkey doit refuser une demande sans jeton CSRF.');
+}
+
+[$statut] = requetePasskey($base, $routeVerification, $entetes, 'POST');
+if ($statut !== 400) {
+    throw new RuntimeException('La vérification passkey doit refuser une demande sans défi.');
+}
+
 $route = '/connexion/passkey/options';
 [$statut] = requetePasskey($base, $route, array_slice($entetes, 0, -1), 'POST');
 if ($statut !== 403) {
@@ -63,6 +74,23 @@ for ($i = 0; $i < 2; ++$i) {
 }
 
 echo "[OK] Le défi passkey exige un jeton CSRF et change à chaque demande.\n";
+
+[$statut] = requetePasskey($base, $routeVerification, $entetes, 'POST');
+if ($statut !== 401) {
+    throw new RuntimeException('Un défi valide ne suffit pas pour se connecter sans justificatif.');
+}
+
+[$statut] = requetePasskey($base, $routeVerification, $entetes, 'POST');
+if ($statut !== 400) {
+    throw new RuntimeException('Une nouvelle tentative doit demander un nouveau défi.');
+}
+
+[$statut] = requetePasskey($base, '/espace-adherent', $entetes);
+if ($statut !== 302) {
+    throw new RuntimeException('Une réponse invalide ne doit pas ouvrir une session adhérent.');
+}
+
+echo "[OK] Une réponse invalide ne connecte pas et le défi ne peut pas être réutilisé.\n";
 
 $codeAdmin = getenv('SAE5_R17_TEST_SETUP_CODE');
 if ($codeAdmin === false) {
