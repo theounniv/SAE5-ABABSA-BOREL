@@ -124,7 +124,8 @@ if ($statut !== 403) {
     throw new RuntimeException('Un code incorrect doit être refusé même si son format est valide.');
 }
 
-[$statut, $json] = requetePasskey($base, $routeAdmin, [...$entetes, 'X-Code-Initialisation: '.$codeAdmin], 'POST');
+$entetesAdmin = [...$entetes, 'X-Code-Initialisation: '.$codeAdmin];
+[$statut, $json] = requetePasskey($base, $routeAdmin, $entetesAdmin, 'POST');
 $options = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
 if ($statut !== 200 || empty($options['challenge'])
     || ($options['user']['name'] ?? null) !== 'administrateur@example.test') {
@@ -132,3 +133,18 @@ if ($statut !== 200 || empty($options['challenge'])
 }
 
 echo "[OK] Le code incorrect est refusé et le code valide prépare le défi administrateur.\n";
+
+$routeEnregistrement = '/initialisation-admin/passkey';
+[$statut, $json] = requetePasskey($base, $routeEnregistrement, $entetesAdmin, 'POST');
+$reponse = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
+if ($statut !== 400 || ($reponse['erreur'] ?? null) !== 'Réponse de passkey invalide.') {
+    throw new RuntimeException('Le serveur doit refuser un enregistrement sans réponse de passkey.');
+}
+
+[$statut, $json] = requetePasskey($base, $routeEnregistrement, $entetesAdmin, 'POST');
+$reponse = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
+if ($statut !== 400 || ($reponse['erreur'] ?? null) !== 'Recommencez l’ajout de la passkey.') {
+    throw new RuntimeException('Un nouvel enregistrement doit demander un nouveau défi.');
+}
+
+echo "[OK] Réponse d’inscription vide refusée et défi administrateur consommé.\n";
