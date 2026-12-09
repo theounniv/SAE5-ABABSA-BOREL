@@ -124,7 +124,14 @@ if ($statut !== 403) {
     throw new RuntimeException('Un code incorrect doit être refusé même si son format est valide.');
 }
 
-$entetesAdmin = [...$entetes, 'X-Code-Initialisation: '.$codeAdmin];
+$enteteCodeAdmin = 'X-Code-Initialisation: '.$codeAdmin;
+$entetesAdminSansCsrf = [...array_slice($entetes, 0, -1), $enteteCodeAdmin];
+[$statut] = requetePasskey($base, $routeAdmin, $entetesAdminSansCsrf, 'POST');
+if ($statut !== 403) {
+    throw new RuntimeException('Un code valide ne doit pas dispenser du jeton CSRF pour demander le défi.');
+}
+
+$entetesAdmin = [...$entetes, $enteteCodeAdmin];
 [$statut, $json] = requetePasskey($base, $routeAdmin, $entetesAdmin, 'POST');
 $options = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
 if ($statut !== 200 || empty($options['challenge'])
@@ -135,6 +142,12 @@ if ($statut !== 200 || empty($options['challenge'])
 echo "[OK] Le code incorrect est refusé et le code valide prépare le défi administrateur.\n";
 
 $routeEnregistrement = '/initialisation-admin/passkey';
+[$statut] = requetePasskey($base, $routeEnregistrement, $entetesAdminSansCsrf, 'POST');
+if ($statut !== 403) {
+    throw new RuntimeException('Le serveur doit aussi exiger le jeton CSRF pour enregistrer la passkey.');
+}
+echo "[OK] Le jeton CSRF est exigé aux deux étapes de l’inscription administrateur.\n";
+
 [$statut, $json] = requetePasskey($base, $routeEnregistrement, $entetesAdmin, 'POST');
 $reponse = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
 if ($statut !== 400 || ($reponse['erreur'] ?? null) !== 'Réponse de passkey invalide.') {
