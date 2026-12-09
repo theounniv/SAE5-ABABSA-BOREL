@@ -3,11 +3,13 @@
 {% block body %}
     <main>
         <h1>Première passkey administrateur</h1>
-        <label for="code-initialisation">Code d’initialisation</label>
-        <input type="password" id="code-initialisation" autocomplete="off">
-        <button type="button" id="ajouter-passkey" data-options="{{ path('app_passkey_admin_options') }}"
-                data-enregistrement="{{ path('app_passkey_admin_enregistrer') }}"
-                data-csrf="{{ csrf_token('ajouter_passkey') }}">Ajouter une passkey</button>
+        <form id="formulaire-initialisation-admin" method="post">
+            <label for="code-initialisation">Code d’initialisation</label>
+            <input type="password" id="code-initialisation" autocomplete="off" required>
+            <button type="submit" id="ajouter-passkey" data-options="{{ path('app_passkey_admin_options') }}"
+                    data-enregistrement="{{ path('app_passkey_admin_enregistrer') }}"
+                    data-csrf="{{ csrf_token('ajouter_passkey') }}">Ajouter une passkey</button>
+        </form>
         <p id="resultat-passkey" role="status"></p>
         <a href="{{ path('app_connexion') }}">Revenir à la connexion</a>
         <script src="/passkey.js" defer></script>

@@ -1,7 +1,13 @@
 const bouton = document.querySelector('#ajouter-passkey');
 const resultat = document.querySelector('#resultat-passkey');
+const formulaireAdmin = document.querySelector('#formulaire-initialisation-admin');
 
-bouton.addEventListener('click', async () => {
+(formulaireAdmin ?? bouton).addEventListener(formulaireAdmin ? 'submit' : 'click', async (evenement) => {
+    evenement.preventDefault();
+    if (bouton.disabled) {
+        return;
+    }
+
     if (!window.PublicKeyCredential?.parseCreationOptionsFromJSON || !navigator.credentials?.create) {
         resultat.textContent = 'Ce navigateur ne prend pas en charge l’ajout de passkeys.';
         return;
