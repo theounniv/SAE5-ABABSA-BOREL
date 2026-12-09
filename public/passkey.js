@@ -22,6 +22,7 @@ const formulaireAdmin = document.querySelector('#formulaire-initialisation-admin
     }
 
     bouton.disabled = true;
+    let passkeyEnregistree = false;
     resultat.textContent = 'Suivez les instructions de votre navigateur.';
     const erreurSession = 'Reconnectez-vous avant d’ajouter une passkey.';
     const entetes = { 'X-CSRF-Token': bouton.dataset.csrf };
@@ -63,13 +64,16 @@ const formulaireAdmin = document.querySelector('#formulaire-initialisation-admin
             throw new Error(reponse?.erreur ?? 'Impossible d’enregistrer la passkey.');
         }
 
+        passkeyEnregistree = true;
         if (code) {
             code.value = '';
+            resultat.textContent = 'Passkey enregistrée. Revenez à la connexion pour l’utiliser.';
+        } else {
+            resultat.textContent = 'Passkey enregistrée.';
         }
-        resultat.textContent = 'Passkey enregistrée.';
     } catch (erreur) {
         resultat.textContent = erreur.name === 'NotAllowedError' ? 'Ajout de la passkey annulé.' : erreur.message;
     } finally {
-        bouton.disabled = false;
+        bouton.disabled = passkeyEnregistree;
     }
 });
