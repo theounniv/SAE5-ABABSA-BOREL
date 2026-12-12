@@ -8,6 +8,7 @@ bouton.addEventListener('click', async () => {
     }
 
     bouton.disabled = true;
+    let connexionReussie = false;
     resultat.textContent = 'Suivez les instructions de votre navigateur.';
     const entetes = { 'X-CSRF-Token': bouton.dataset.csrf };
     const erreurConnexion = 'Connexion par passkey impossible. Les adhérents peuvent aussi utiliser leur mot de passe.';
@@ -41,9 +42,10 @@ bouton.addEventListener('click', async () => {
         }
 
         window.location.assign(destination);
+        connexionReussie = true;
     } catch (erreur) {
         resultat.textContent = erreur.name === 'NotAllowedError' ? 'Connexion par passkey annulée.' : erreurConnexion;
     } finally {
-        bouton.disabled = false;
+        bouton.disabled = connexionReussie;
     }
 });
