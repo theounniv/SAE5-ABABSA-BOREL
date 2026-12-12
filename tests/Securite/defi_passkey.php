@@ -110,6 +110,9 @@ if ($codeAdmin === '') {
 if ($statut !== 200) {
     throw new RuntimeException('Avec un code configuré, la page d’initialisation doit être accessible.');
 }
+if (preg_match('/^Cache-Control:.*\bno-store\b/im', implode("\n", $reponse)) !== 1) {
+    throw new RuntimeException('La page d’initialisation ne doit pas être mise en cache.');
+}
 
 $entetes = entetesPasskey($reponse, $page, '/data-csrf="([^"]+)"/');
 $routeAdmin = '/initialisation-admin/passkey/options';
@@ -132,14 +135,17 @@ if ($statut !== 403) {
 }
 
 $entetesAdmin = [...$entetes, $enteteCodeAdmin];
-[$statut, $json] = requetePasskey($base, $routeAdmin, $entetesAdmin, 'POST');
+[$statut, $json, $reponse] = requetePasskey($base, $routeAdmin, $entetesAdmin, 'POST');
 $options = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
 if ($statut !== 200 || empty($options['challenge'])
     || ($options['user']['name'] ?? null) !== 'administrateur@example.test') {
     throw new RuntimeException('Un code valide doit préparer un défi réservé au compte administrateur.');
 }
+if (preg_match('/^Cache-Control:.*\bno-store\b/im', implode("\n", $reponse)) !== 1) {
+    throw new RuntimeException('Le défi administrateur ne doit pas être mis en cache.');
+}
 
-echo "[OK] Le code incorrect est refusé et le code valide prépare le défi administrateur.\n";
+echo "[OK] Le code valide prépare le défi administrateur et la mise en cache est interdite.\n";
 
 $routeEnregistrement = '/initialisation-admin/passkey';
 [$statut] = requetePasskey($base, $routeEnregistrement, $entetesAdminSansCsrf, 'POST');
