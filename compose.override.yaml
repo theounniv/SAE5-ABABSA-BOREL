@@ -4,10 +4,15 @@ services:
       - APP_SECRET
       - SAE5_R17_DEMO_PASSWORD_HASH
       - SAE5_R17_ADMIN_SETUP_HASH
+      - APP_PORT
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
     volumes:
       - passkeys:/app/var/passkeys
+      - ./src:/app/src:ro
+      - ./templates:/app/templates:ro
+      - ./public:/app/public:ro
+      - ./config:/app/config:ro
 
 volumes:
   passkeys:

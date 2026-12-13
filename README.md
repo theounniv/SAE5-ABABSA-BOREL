@@ -4,11 +4,24 @@ Rayane ABABSA et Théo BOREL · BUT 3 Informatique · 2026–2027
 
 ## Démarrer la démonstration locale
 
-Depuis la racine du dépôt, démarrer Docker avec Docker Compose v2 et vérifier que le port local 8000 est libre.
+Dans `.env`, modifier `APP_PORT` si le port 8000 est déjà utilisé. Les adresses ci-dessous utilisent la valeur par défaut. Avec une autre valeur, remplacer 8000 par le port choisi, y compris pour les passkeys sur `localhost`.
+
+Depuis la racine du dépôt, démarrer Docker avec Docker Compose v2. Les dossiers de code, de configuration et de vues sont montés depuis les sources.
 
 ```sh
 docker compose up --build -d app
 ```
+
+## Démarrer depuis l’image publiée
+
+Le workflow publie l’image sur GitHub Container Registry après les vérifications d’un push sur `main`. Dans `.env`, renseigner `APP_PORT` et, si nécessaire, adapter `SAE5_IMAGE` à l’adresse de l’image publiée. Le registre doit être accessible au compte qui lance le projet.
+
+```sh
+docker compose -f compose.production.yaml pull
+docker compose -f compose.production.yaml up -d
+```
+
+Ce mode utilise l’image téléchargée sans construire le projet. Il utilise le mode de démonstration actuel et les mêmes variables de connexion que ci-dessous.
 
 Ouvrir [l’accueil](http://127.0.0.1:8000/). Les tournées et le calendrier restent accessibles sans connexion et utilisent des données de démonstration. Les résultats de formulaire ne sont pas conservés après la fermeture de la page.
 

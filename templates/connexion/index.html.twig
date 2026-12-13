@@ -27,7 +27,7 @@
             <p id="resultat-connexion-passkey" role="status"></p>
             <script src="/connexion-passkey.js" defer></script>
         {% elseif app.environment == 'dev' and app.request.host == '127.0.0.1' %}
-            <p>Pour utiliser une passkey, <a href="http://localhost:8000{{ path('app_connexion') }}">ouvrir la connexion sur localhost</a>.</p>
+            <p>Pour utiliser une passkey, <a href="http://localhost:{{ app.request.port }}{{ path('app_connexion') }}">ouvrir la connexion sur localhost</a>.</p>
         {% endif %}
     </main>
 {% endblock %}

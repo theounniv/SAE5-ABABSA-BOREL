@@ -21,7 +21,6 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 #[Route(host: 'localhost', env: 'dev')]
 final class PasskeyController extends AbstractController
 {
-    private const ORIGINE = 'http://localhost:8000';
     private const DUREE_DEFI = 120;
     private const CLE_SESSION = 'passkey.inscription';
     private const DEJA_INSCRITE = 'Une passkey est déjà enregistrée pour ce compte.';
@@ -108,7 +107,7 @@ final class PasskeyController extends AbstractController
             $client = $this->decoder($reponse['clientDataJSON'] ?? null);
             $attestation = $this->decoder($reponse['attestationObject'] ?? null);
             $contexte = json_decode($client, true, 16, JSON_THROW_ON_ERROR);
-            if (($contexte['origin'] ?? null) !== self::ORIGINE || ($contexte['crossOrigin'] ?? false) !== false) {
+            if (($contexte['origin'] ?? null) !== $this->origine() || ($contexte['crossOrigin'] ?? false) !== false) {
                 return $this->json(['erreur' => 'Origine de la passkey invalide.'], 400);
             }
 
@@ -164,7 +163,7 @@ final class PasskeyController extends AbstractController
             $adherent = base64_encode($this->decoder($reponse['userHandle'] ?? null));
             $client = $this->decoder($reponse['clientDataJSON'] ?? null);
             $contexte = json_decode($client, true, 16, JSON_THROW_ON_ERROR);
-            if (($contexte['origin'] ?? null) !== self::ORIGINE || ($contexte['crossOrigin'] ?? false) !== false) {
+            if (($contexte['origin'] ?? null) !== $this->origine() || ($contexte['crossOrigin'] ?? false) !== false) {
                 return $this->json($refus, 401);
             }
 
@@ -202,6 +201,11 @@ final class PasskeyController extends AbstractController
         }
 
         return $this->json(['destination' => $this->generateUrl('app_espace_adherent')]);
+    }
+
+    private function origine(): string
+    {
+        return 'http://localhost:'.($_ENV['APP_PORT'] ?? $_SERVER['APP_PORT'] ?? '8000');
     }
 
     private function adresseInscription(Request $requete, bool $administrateur): ?string
