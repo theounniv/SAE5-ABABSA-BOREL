@@ -98,4 +98,8 @@ jobs:
           image="ghcr.io/$(printf '%s' "$REPOSITORY" | tr '[:upper:]' '[:lower:]'):latest"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker build -t "$image" .
+          docker run -d --name sae5-test-image -p 127.0.0.1:18080:8000 "$image"
+          trap 'docker rm -f sae5-test-image' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 --retry-max-time 30 \
+            http://127.0.0.1:18080/ > /dev/null
           docker push "$image"
