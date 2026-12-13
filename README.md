@@ -23,6 +23,15 @@ docker compose -f compose.production.yaml up -d
 
 Ce mode utilise l’image téléchargée sans construire le projet. Il utilise le mode de démonstration actuel et les mêmes variables de connexion que ci-dessous.
 
+Pour préparer les comptes de démonstration dans ce mode, remplacer chaque commande `docker compose` des sections de connexion ci-dessous par `docker compose -f compose.production.yaml`. Par exemple, générer le secret et le mot de passe, puis redémarrer le service dans le même terminal :
+
+```powershell
+$env:APP_SECRET = (docker compose -f compose.production.yaml run --rm --no-deps -T app php -r 'echo bin2hex(random_bytes(32));').Trim()
+$env:SAE5_R17_DEMO_PASSWORD = Read-Host 'Mot de passe de démonstration' -MaskInput
+$env:SAE5_R17_DEMO_PASSWORD_HASH = (docker compose -f compose.production.yaml run --rm --no-deps -T --env SAE5_R17_DEMO_PASSWORD app php -r 'echo password_hash(getenv($argv[1]), PASSWORD_DEFAULT);' SAE5_R17_DEMO_PASSWORD).Trim()
+docker compose -f compose.production.yaml up -d
+```
+
 Ouvrir [l’accueil](http://127.0.0.1:8000/). Les tournées et le calendrier restent accessibles sans connexion et utilisent des données de démonstration. Les résultats de formulaire ne sont pas conservés après la fermeture de la page.
 
 ## R15 — Organisation des tournées
