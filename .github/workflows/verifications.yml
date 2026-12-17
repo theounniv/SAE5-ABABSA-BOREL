@@ -47,11 +47,11 @@ jobs:
       - name: Tester les parcours HTTP
         run: >-
           docker compose run --rm --no-deps --volume ./tests:/app/tests:ro
-          --env BASE_URL=http://app:8000 app php tests/smoke.php
+          --env BASE_URL=http://app:80 app php tests/smoke.php
 
       - name: Tester le défi de connexion par passkey
         run: >-
-          docker compose exec -T --env BASE_URL=http://localhost:8000
+          docker compose exec -T --env BASE_URL=http://localhost:80
           --env SAE5_R17_TEST_SETUP_CODE= app php < tests/Securite/defi_passkey.php
 
       - name: Tester le code d’initialisation administrateur
@@ -62,7 +62,7 @@ jobs:
           docker compose up -d --force-recreate app
           curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 --retry-max-time 30 \
             http://127.0.0.1:8000/ > /dev/null
-          docker compose exec -T --env BASE_URL=http://localhost:8000 \
+          docker compose exec -T --env BASE_URL=http://localhost:80 \
             --env "SAE5_R17_TEST_SETUP_CODE=$code" app php < tests/Securite/defi_passkey.php
 
       - name: Vérifier les dépendances PHP
@@ -98,7 +98,7 @@ jobs:
           image="ghcr.io/$(printf '%s' "$REPOSITORY" | tr '[:upper:]' '[:lower:]'):latest"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker build -t "$image" .
-          docker run -d --name sae5-test-image -p 127.0.0.1:18080:8000 "$image"
+          docker run -d --name sae5-test-image -e APP_ENV=prod -e APP_SECRET=secret-test-pipeline -p 127.0.0.1:18080:80 "$image"
           trap 'docker rm -f sae5-test-image' EXIT
           curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 --retry-max-time 30 \
             http://127.0.0.1:18080/ > /dev/null

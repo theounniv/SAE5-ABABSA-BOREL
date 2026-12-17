@@ -6,7 +6,7 @@ services:
       - SAE5_R17_ADMIN_SETUP_HASH
       - APP_PORT
     ports:
-      - "127.0.0.1:${APP_PORT:-8000}:8000"
+      - "127.0.0.1:${APP_PORT:-8000}:80"
     volumes:
       - passkeys:/app/var/passkeys
       - ./src:/app/src:ro
