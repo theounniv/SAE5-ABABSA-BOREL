@@ -24,6 +24,18 @@ security:
     access_control:
         - { path: '^/espace-adherent$', roles: ROLE_ADHERENT }
 
+when@prod:
+    security:
+        providers:
+            users_in_memory:
+                memory:
+                    users:
+                        'adherent@example.test':
+                            password: '%env(default::SAE5_R17_DEMO_PASSWORD_HASH)%'
+                            roles: [ROLE_ADHERENT]
+                        'administrateur@example.test':
+                            roles: [ROLE_ADHERENT, ROLE_ADMIN]
+
 when@dev:
     security:
         providers:
