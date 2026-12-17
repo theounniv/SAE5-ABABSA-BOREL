@@ -4,12 +4,13 @@ services:
   app:
     image: ${SAE5_IMAGE:?Définir SAE5_IMAGE dans .env}
     environment:
-      - APP_SECRET
-      - APP_PORT
-      - SAE5_R17_DEMO_PASSWORD_HASH
-      - SAE5_R17_ADMIN_SETUP_HASH
+      APP_ENV: prod
+      APP_SECRET: ${APP_SECRET:?Définir APP_SECRET pour le mode production}
+      APP_PORT: ${APP_PORT:-8000}
+      SAE5_R17_DEMO_PASSWORD_HASH: ${SAE5_R17_DEMO_PASSWORD_HASH:-}
+      SAE5_R17_ADMIN_SETUP_HASH: ${SAE5_R17_ADMIN_SETUP_HASH:-}
     ports:
-      - "127.0.0.1:${APP_PORT:-8000}:8000"
+      - "127.0.0.1:${APP_PORT:-8000}:80"
     volumes:
       - passkeys:/app/var/passkeys
 

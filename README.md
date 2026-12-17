@@ -16,17 +16,17 @@ docker compose up --build -d app
 
 Le workflow publie l’image sur GitHub Container Registry après les vérifications d’un push sur `main`. Dans `.env`, renseigner `APP_PORT` et, si nécessaire, adapter `SAE5_IMAGE` à l’adresse de l’image publiée. Le registre doit être accessible au compte qui lance le projet.
 
-```sh
+```powershell
+$env:APP_SECRET = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
 docker compose -f compose.production.yaml pull
 docker compose -f compose.production.yaml up -d
 ```
 
-Ce mode utilise l’image téléchargée sans construire le projet. Il utilise le mode de démonstration actuel et les mêmes variables de connexion que ci-dessous.
+Ce mode utilise l’image téléchargée sans construire le projet et démarre Symfony en mode production. Les comptes restent des comptes de démonstration configurés avec les variables ci-dessous. Conserver la même valeur de APP_SECRET entre les redémarrages pour garder les passkeys utilisables.
 
-Pour préparer les comptes de démonstration dans ce mode, remplacer chaque commande `docker compose` des sections de connexion ci-dessous par `docker compose -f compose.production.yaml`. Par exemple, générer le secret et le mot de passe, puis redémarrer le service dans le même terminal :
+Pour préparer les comptes de démonstration dans ce mode, remplacer chaque commande `docker compose` des sections de connexion ci-dessous par `docker compose -f compose.production.yaml`. Dans le même terminal, conserver le secret déjà généré, puis choisir un mot de passe et redémarrer le service :
 
 ```powershell
-$env:APP_SECRET = (docker compose -f compose.production.yaml run --rm --no-deps -T app php -r 'echo bin2hex(random_bytes(32));').Trim()
 $env:SAE5_R17_DEMO_PASSWORD = Read-Host 'Mot de passe de démonstration' -MaskInput
 $env:SAE5_R17_DEMO_PASSWORD_HASH = (docker compose -f compose.production.yaml run --rm --no-deps -T --env SAE5_R17_DEMO_PASSWORD app php -r 'echo password_hash(getenv($argv[1]), PASSWORD_DEFAULT);' SAE5_R17_DEMO_PASSWORD).Trim()
 docker compose -f compose.production.yaml up -d
@@ -70,14 +70,14 @@ docker compose up -d app
 Depuis [l’accueil](http://127.0.0.1:8000/), cliquer sur **Connexion adhérent** et saisir l’adresse de démonstration et le mot de passe choisi. Dans le même terminal, lancer le test du parcours.
 
 ```powershell
-docker compose run --rm --no-deps -T --volume "./tests:/app/tests:ro" --env BASE_URL=http://app:8000 --env SAE5_R17_DEMO_PASSWORD app php tests/Securite/connexion_adherent.php
+docker compose run --rm --no-deps -T --volume "./tests:/app/tests:ro" --env BASE_URL=http://app:80 --env SAE5_R17_DEMO_PASSWORD app php tests/Securite/connexion_adherent.php
 ```
 
 Pour vérifier qu’un administrateur ne peut pas se connecter par mot de passe, lancer une instance de test à partir du terminal configuré ci-dessus. Cette instance associe le mot de passe de démonstration au compte administrateur pour vérifier que Symfony le refuse.
 
 ```powershell
 docker compose run -d --no-deps --name sae5-test-admin-r17 --volume "./tests/Securite/administrateur_test.yaml:/app/config/packages/administrateur_test.yaml:ro" app
-docker compose run --rm --no-deps -T --volume "./tests:/app/tests:ro" --env BASE_URL=http://sae5-test-admin-r17:8000 --env SAE5_R17_DEMO_PASSWORD --env SAE5_R17_TEST_ADMIN=1 app php tests/Securite/connexion_adherent.php
+docker compose run --rm --no-deps -T --volume "./tests:/app/tests:ro" --env BASE_URL=http://sae5-test-admin-r17:80 --env SAE5_R17_DEMO_PASSWORD --env SAE5_R17_TEST_ADMIN=1 app php tests/Securite/connexion_adherent.php
 docker rm -f sae5-test-admin-r17
 ```
 
@@ -106,7 +106,7 @@ Depuis la racine du dépôt, laisser l’application démarrée et lancer les qu
 docker compose run --rm --no-deps --volume "./tests:/app/tests:ro" app php tests/Tournee/repartition_paniers.php
 docker compose run --rm --no-deps --volume "./tests:/app/tests:ro" app php tests/Tournee/organisation_tournees.php
 docker compose run --rm --no-deps --volume "./tests:/app/tests:ro" app php tests/Calendrier/calendrier_livraisons.php
-docker compose run --rm --no-deps --volume "./tests:/app/tests:ro" --env BASE_URL=http://app:8000 app php tests/smoke.php
+docker compose run --rm --no-deps --volume "./tests:/app/tests:ro" --env BASE_URL=http://app:80 app php tests/smoke.php
 ```
 
 ### Vérifier le défi passkey
@@ -114,13 +114,13 @@ docker compose run --rm --no-deps --volume "./tests:/app/tests:ro" --env BASE_UR
 Depuis PowerShell 7, avec l’application démarrée sans code d’initialisation, exécuter le test suivant. Il contrôle le jeton CSRF, le renouvellement du défi et l’indisponibilité de la page d’initialisation administrateur.
 
 ```powershell
-Get-Content -Raw tests/Securite/defi_passkey.php | docker compose exec -T --env BASE_URL=http://localhost:8000 --env SAE5_R17_TEST_SETUP_CODE= app php
+Get-Content -Raw tests/Securite/defi_passkey.php | docker compose exec -T --env BASE_URL=http://localhost:80 --env SAE5_R17_TEST_SETUP_CODE= app php
 ```
 
 Si l’instance a été démarrée avec l’empreinte de `$code`, utiliser le même terminal pour vérifier que ce code permet de demander un défi administrateur.
 
 ```powershell
-Get-Content -Raw tests/Securite/defi_passkey.php | docker compose exec -T --env BASE_URL=http://localhost:8000 --env "SAE5_R17_TEST_SETUP_CODE=$code" app php
+Get-Content -Raw tests/Securite/defi_passkey.php | docker compose exec -T --env BASE_URL=http://localhost:80 --env "SAE5_R17_TEST_SETUP_CODE=$code" app php
 ```
 
 Le [workflow GitHub Actions](.github/workflows/verifications.yml) reconstruit l’image, exécute les tests de l’application et le test passkey avec et sans code d’initialisation, puis vérifie les dépendances avec `composer audit`. Il se lance sur les demandes de fusion vers `main` et les mises à jour de `main`.
