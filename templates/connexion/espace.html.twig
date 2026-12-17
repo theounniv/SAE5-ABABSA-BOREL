@@ -4,7 +4,7 @@
     <main>
         <h1>Espace adhérent</h1>
         <p>Connecté avec l’adresse {{ app.user.userIdentifier }}.</p>
-        {% if app.environment == 'dev' and app.request.host == 'localhost' %}
+        {% if app.request.host == 'localhost' %}
             <button type="button" id="ajouter-passkey" data-options="{{ path('app_passkey_options') }}"
                     data-enregistrement="{{ path('app_passkey_enregistrer') }}"
                     data-csrf="{{ csrf_token('ajouter_passkey') }}">Ajouter une passkey</button>
