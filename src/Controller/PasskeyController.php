@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
-#[Route(host: 'localhost', env: 'dev')]
+#[Route(host: 'localhost')]
 final class PasskeyController extends AbstractController
 {
     private const DUREE_DEFI = 120;

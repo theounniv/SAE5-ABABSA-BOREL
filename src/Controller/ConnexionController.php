@@ -23,7 +23,7 @@ final class ConnexionController extends AbstractController
         ]);
     }
 
-    #[Route('/connexion/passkey/options', name: 'app_connexion_passkey_options', host: 'localhost', methods: ['POST'], env: 'dev')]
+    #[Route('/connexion/passkey/options', name: 'app_connexion_passkey_options', host: 'localhost', methods: ['POST'])]
     public function optionsPasskey(Request $requete): JsonResponse
     {
         if (!$this->isCsrfTokenValid('authenticate', $requete->headers->get('X-CSRF-Token'))) {
